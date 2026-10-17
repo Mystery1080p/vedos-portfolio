@@ -15,58 +15,26 @@ export const createId = () =>
 export function createInitialFileSystem() {
   const now = new Date().toISOString();
 
+  const createSystemFolder = (id, name, extra = {}) => ({
+    id,
+    name,
+    type: "folder",
+    createdAt: now,
+    updatedAt: now,
+    isProtected: true,
+    children: [],
+    ...extra,
+  });
+
   return {
-    root: {
-      id: "root",
-      name: "OxygenOS",
-      type: "folder",
-      createdAt: now,
-      updatedAt: now,
-      isProtected: true,
+    root: createSystemFolder("root", "OxygenOS", {
       children: [
-        {
-          id: "about",
-          name: "About Me",
-          type: "folder",
-          createdAt: now,
-          updatedAt: now,
-          isProtected: true,
-          children: [],
-        },
-        {
-          id: "projects",
-          name: "Projects",
-          type: "folder",
-          createdAt: now,
-          updatedAt: now,
-          isProtected: true,
-          children: [],
-        },
-        {
-          id: "terminal",
-          name: "Terminal",
-          type: "folder",
-          createdAt: now,
-          updatedAt: now,
-          isProtected: true,
-          children: [],
-        },
-        {
-          id: "contact",
-          name: "Contact Me",
-          type: "folder",
-          createdAt: now,
-          updatedAt: now,
-          isProtected: true,
-          children: [],
-        },
-        {
-          id: "my-files",
-          name: "My Files",
-          type: "folder",
-          createdAt: now,
-          updatedAt: now,
-          isProtected: true,
+        createSystemFolder("about", "About Me"),
+        createSystemFolder("projects", "Projects"),
+        createSystemFolder("terminal", "Terminal"),
+        createSystemFolder("contact", "Contact Me"),
+
+        createSystemFolder("my-files", "My Files", {
           children: [
             {
               id: "welcome-note",
@@ -79,66 +47,66 @@ export function createInitialFileSystem() {
                 "Welcome to My Files!\n\nCreate folders and text files here. Your workspace is saved locally in this browser.\n\nTip: Deleted files move to the OxygenOS Recycle Bin.",
             },
           ],
-        },
-        {
-          id: "recycle-bin",
-          name: "Recycle Bin",
-          type: "folder",
-          createdAt: now,
-          updatedAt: now,
-          isProtected: true,
+        }),
+
+        createSystemFolder("recycle-bin", "Recycle Bin", {
           isRecycleBin: true,
-          children: [],
-        },
+        }),
       ],
-    },
+    }),
   };
 }
 
 export function findNodeById(node, nodeId) {
-  if (node.id === nodeId) {
-    return node;
-  }
-
-  if (node.type !== "folder") {
-    return null;
-  }
+  if (!node || !nodeId) return null;
+  if (node.id === nodeId) return node;
+  if (node.type !== "folder") return null;
 
   for (const child of node.children ?? []) {
-    const foundNode = findNodeById(child, nodeId);
-
-    if (foundNode) {
-      return foundNode;
-    }
+    const found = findNodeById(child, nodeId);
+    if (found) return found;
   }
 
   return null;
 }
 
 export function findParentById(node, childId) {
-  if (node.type !== "folder") {
-    return null;
-  }
+  if (!node || node.type !== "folder") return null;
 
   for (const child of node.children ?? []) {
-    if (child.id === childId) {
-      return node;
-    }
+    if (child.id === childId) return node;
 
-    const foundParent = findParentById(child, childId);
-
-    if (foundParent) {
-      return foundParent;
-    }
+    const parent = findParentById(child, childId);
+    if (parent) return parent;
   }
 
   return null;
 }
 
+export function isNodeInRecycleBin(rootNode, nodeId) {
+  const bin = findNodeById(rootNode, "recycle-bin");
+  return Boolean(bin && findNodeById(bin, nodeId));
+}
+
+export function isNodeInWorkspace(rootNode, nodeId) {
+  const workspace = findNodeById(rootNode, "my-files");
+  return Boolean(workspace && findNodeById(workspace, nodeId));
+}
+
+export function canCreateInFolder(rootNode, folderId) {
+  const folder = findNodeById(rootNode, folderId);
+
+  return Boolean(
+    folder?.type === "folder" &&
+      isNodeInWorkspace(rootNode, folderId) &&
+      (folder.id === "my-files" || !folder.isProtected)
+  );
+}
+
 export function hasNameConflict(parentNode, name, excludedId = null) {
   const normalizedName = name.trim().toLowerCase();
 
-  return (parentNode.children ?? []).some(
+  return (parentNode?.children ?? []).some(
     (child) =>
       child.id !== excludedId &&
       child.name.trim().toLowerCase() === normalizedName
@@ -146,73 +114,55 @@ export function hasNameConflict(parentNode, name, excludedId = null) {
 }
 
 export function ensureTextExtension(fileName) {
-  const trimmedName = fileName.trim();
+  const name = fileName.trim();
+  if (!name) return "";
 
-  if (!trimmedName) {
-    return "";
-  }
-
-  return trimmedName.toLowerCase().endsWith(".txt")
-    ? trimmedName
-    : `${trimmedName}.txt`;
+  return name.toLowerCase().endsWith(".txt") ? name : `${name}.txt`;
 }
 
 export function formatFileDate(dateString) {
-  if (!dateString) {
+  const date = new Date(dateString);
+
+  if (!dateString || Number.isNaN(date.getTime())) {
     return "Unknown";
   }
 
   return new Intl.DateTimeFormat(undefined, {
     dateStyle: "medium",
     timeStyle: "short",
-  }).format(new Date(dateString));
+  }).format(date);
 }
 
 export function getFolderPath(rootNode, folderId) {
-  const path = [];
-
   function search(node, ancestors) {
-    if (node.id === folderId) {
-      path.push(...ancestors, node);
-      return true;
+    if (!node) return null;
+
+    const path = [...ancestors, node];
+
+    if (node.id === folderId) return path;
+    if (node.type !== "folder") return null;
+
+    for (const child of node.children ?? []) {
+      const found = search(child, path);
+      if (found) return found;
     }
 
-    if (node.type !== "folder") {
-      return false;
-    }
-
-    return (node.children ?? []).some((child) =>
-      search(child, [...ancestors, node])
-    );
+    return null;
   }
 
-  search(rootNode, []);
-
-  return path;
+  return search(rootNode, []) ?? [];
 }
 
 export function getPathLabel(rootNode, folderId) {
   const path = getFolderPath(rootNode, folderId);
 
-  if (!path.length) {
-    return "OxygenOS";
-  }
-
-  return path
-    .map((node) => {
-      if (node.id === "root") {
-        return "OxygenOS";
-      }
-
-      return node.name;
-    })
-    .join(" / ");
+  return path.length
+    ? path.map((node) => node.name).join(" / ")
+    : "OxygenOS";
 }
 
 export function findChildByName(folderNode, name) {
-  if (!folderNode || folderNode.type !== "folder") {
-    return null;
-  }
+  if (!folderNode || folderNode.type !== "folder") return null;
 
   const normalizedName = name.trim().toLowerCase();
 

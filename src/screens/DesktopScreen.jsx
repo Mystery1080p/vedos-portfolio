@@ -1,287 +1,397 @@
 import { useState } from "react";
+import CreateDesktopItemDialog from "../components/desktop/CreateDesktopItemDialog";
+import DesktopContextMenu from "../components/desktop/DesktopContextMenu";
 import DesktopIcon from "../components/desktop/DesktopIcon";
+import DraggableDesktopShortcut from "../components/desktop/DraggableDesktopShortcut";
 import Taskbar from "../components/desktop/Taskbar";
 import CrtShell from "../components/effects/CrtShell";
+import DesktopPropertiesWindow from "../components/windows/DesktopPropertiesWindow";
 import DraggableWindow from "../components/windows/DraggableWindow";
 import FileExplorerWindow from "../components/windows/FileExplorerWindow";
+import ItemPropertiesWindow from "../components/windows/ItemPropertiesWindow";
 import MusicPlayerWindow from "../components/windows/MusicPlayerWindow";
 import PersonalizationWindow from "../components/windows/PersonalizationWindow";
 import TerminalWindow from "../components/windows/TerminalWindow";
 import { desktopApps, getDesktopApp } from "../data/desktopApps";
+import {
+  findNodeById,
+  findParentById,
+  isNodeInRecycleBin,
+} from "../lib/fileSystem";
 import { useFileSystemStore } from "../store/useFileSystemStore";
 import { useSystemStore } from "../store/useSystemStore";
 import { useWindowStore } from "../store/useWindowStore";
-import CreateDesktopItemDialog from "../components/desktop/CreateDesktopItemDialog";
-import DesktopContextMenu from "../components/desktop/DesktopContextMenu";
 
 function PlaceholderAppContent({ app }) {
   const Icon = app.icon;
 
   return (
-    <div className="flex h-full min-h-72 flex-col gap-5 text-[#075a84]">
-      <div className="flex items-start gap-4">
-        <div className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl border border-white/85 bg-[linear-gradient(145deg,rgba(255,255,255,0.75),rgba(78,202,239,0.62))] shadow-[inset_0_1px_rgba(255,255,255,0.95),inset_0_-2px_rgba(0,110,170,0.18),0_0.4rem_0.9rem_rgba(0,88,140,0.22)]">
-          <Icon size={32} strokeWidth={1.35} />
+    <div className="flex min-h-64 flex-col gap-5 text-[#075a84]">
+      <header className="flex items-start gap-4">
+        <div className="oxygen-glass grid h-16 w-16 shrink-0 place-items-center">
+          {Icon && <Icon size={32} strokeWidth={1.4} />}
         </div>
 
         <div>
           <p className="oxygen-label mb-1">OxygenOS application</p>
-
-          <h2 className="m-0 text-xl font-bold text-[#075a84]">
-            {app.title}
-          </h2>
-
-          <p className="mt-2 text-xs leading-5 text-[#28779e]">
+          <h2 className="m-0 text-xl font-bold">{app.title}</h2>
+          <p className="mt-2 text-sm leading-6 text-[#175c7a]">
             {app.description}
           </p>
         </div>
-      </div>
+      </header>
 
       <div className="oxygen-divider" />
 
-      <div className="oxygen-glass-deep flex-1 p-4 text-xs leading-6 text-[#176e96]">
+      <section className="oxygen-glass-deep p-4 text-sm leading-6">
         <p className="m-0">
-          Welcome to the OxygenOS application environment.
+          This portfolio module is ready for your personal content.
         </p>
-
-        <p className="m-0">
-          This portfolio module will receive its final content in the next
-          implementation stages.
-        </p>
-
-        <p className="mt-4 font-semibold text-[#248d41]">
-          Status: Ready for personalization
-        </p>
-      </div>
+      </section>
     </div>
   );
 }
 
 function DesktopScreen() {
+  const [desktopRefreshVersion, setDesktopRefreshVersion] = useState(0);
   const [selectedAppId, setSelectedAppId] = useState(null);
   const [contextMenuPosition, setContextMenuPosition] = useState(null);
-const [createDialogType, setCreateDialogType] = useState(null);
+  const [createDialogType, setCreateDialogType] = useState(null);
 
   const closeStartMenu = useSystemStore((state) => state.closeStartMenu);
-  const openWindow = useWindowStore((state) => state.openWindow);
-  const windows = useWindowStore((state) => state.windows);
+  const increaseFontScale = useSystemStore(
+    (state) => state.increaseFontScale
+  );
+  const decreaseFontScale = useSystemStore(
+    (state) => state.decreaseFontScale
+  );
+  const desktopShortcutIds = useSystemStore(
+    (state) => state.desktopShortcutIds
+  );
+  const addDesktopShortcut = useSystemStore(
+    (state) => state.addDesktopShortcut
+  );
+  const selectedPropertyItemId = useSystemStore(
+    (state) => state.selectedPropertyItemId
+  );
 
+  const openWindow = useWindowStore((state) => state.openWindow);
+
+  const fileSystem = useFileSystemStore((state) => state.fileSystem);
   const setCurrentFolderId = useFileSystemStore(
     (state) => state.setCurrentFolderId
   );
-
+  const openFile = useFileSystemStore((state) => state.openFile);
   const createFolder = useFileSystemStore((state) => state.createFolder);
-const createTextFile = useFileSystemStore((state) => state.createTextFile);
-const lastFileSystemError = useFileSystemStore((state) => state.lastError);
-const clearLastError = useFileSystemStore(
-  (state) => state.clearLastError
-);
+  const createTextFile = useFileSystemStore(
+    (state) => state.createTextFile
+  );
+  const lastError = useFileSystemStore((state) => state.lastError);
+  const clearLastError = useFileSystemStore(
+    (state) => state.clearLastError
+  );
 
-  const myFilesApp = getDesktopApp("file-manager");
-  const personalizationApp = getDesktopApp("personalization");
-  const musicPlayerApp = getDesktopApp("music-player");
-
-  const handleDesktopClick = () => {
+  const refreshDesktop = () => {
   setSelectedAppId(null);
   closeStartMenu();
   closeDesktopContextMenu();
+
+  // Trigger a desktop render without remounting app windows.
+  setDesktopRefreshVersion((version) => version + 1);
 };
 
+  const closeDesktopContextMenu = () => setContextMenuPosition(null);
+
+  const handleDesktopClick = () => {
+    setSelectedAppId(null);
+    closeStartMenu();
+    closeDesktopContextMenu();
+  };
+
+  const launchWindow = (appId) => {
+    closeStartMenu();
+    closeDesktopContextMenu();
+    openWindow(appId);
+  };
+
   const handleOpenApp = (appId) => {
+    setSelectedAppId(appId);
+
     if (appId === "recycle-bin") {
       setCurrentFolderId("recycle-bin");
-      openWindow("file-manager");
-      setSelectedAppId("recycle-bin");
+      launchWindow("file-manager");
       return;
     }
 
-    openWindow(appId);
-    setSelectedAppId(appId);
+    if (appId === "file-manager") {
+      setCurrentFolderId("my-files");
+    }
+
+    launchWindow(appId);
   };
+
+  const handleDesktopContextMenu = (event) => {
+    const target = event.target;
+
+    if (
+      target instanceof Element &&
+      target.closest(
+        ".oxygen-window-layer, .oxygen-taskbar, button, input, textarea, dialog"
+      )
+    ) {
+      return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+
+    setSelectedAppId(null);
+    closeStartMenu();
+
+    const padding = 12;
+    const menuWidth = 240;
+    const menuHeight = 540;
+
+    setContextMenuPosition({
+      x: Math.max(
+        padding,
+        Math.min(
+          event.clientX,
+          window.innerWidth - menuWidth - padding
+        )
+      ),
+      y: Math.max(
+        padding,
+        Math.min(
+          event.clientY,
+          window.innerHeight - menuHeight - padding
+        )
+      ),
+    });
+  };
+
+  const openCreateDialog = (type) => {
+    closeDesktopContextMenu();
+    clearLastError();
+    setCreateDialogType(type);
+  };
+
+  const closeCreateDialog = () => {
+    clearLastError();
+    setCreateDialogType(null);
+  };
+
+  const createDesktopItem = (name) => {
+    const rootBefore = useFileSystemStore.getState().fileSystem.root;
+    const workspaceBefore = findNodeById(rootBefore, "my-files");
+
+    const existingIds = new Set(
+      (workspaceBefore?.children ?? []).map((node) => node.id)
+    );
+
+    const created =
+      createDialogType === "folder"
+        ? createFolder("my-files", name)
+        : createTextFile("my-files", name);
+
+    if (!created) return false;
+
+    const rootAfter = useFileSystemStore.getState().fileSystem.root;
+    const workspaceAfter = findNodeById(rootAfter, "my-files");
+
+    const newNode = workspaceAfter?.children.find(
+      (node) => !existingIds.has(node.id)
+    );
+
+    if (newNode) {
+      addDesktopShortcut(newNode.id);
+      setSelectedAppId(`shortcut-${newNode.id}`);
+    }
+
+    closeCreateDialog();
+    return true;
+  };
+
+  const shortcutItems = desktopShortcutIds
+    .map((id) => findNodeById(fileSystem.root, id))
+    .filter(
+      (node) =>
+        node &&
+        !node.isProtected &&
+        !isNodeInRecycleBin(fileSystem.root, node.id)
+    );
+
+  const openShortcut = (node) => {
+    const latestRoot = useFileSystemStore.getState().fileSystem.root;
+    const latestNode = findNodeById(latestRoot, node.id);
+
+    if (
+      !latestNode ||
+      isNodeInRecycleBin(latestRoot, latestNode.id)
+    ) {
+      return;
+    }
+
+    if (latestNode.type === "folder") {
+      setCurrentFolderId(latestNode.id);
+    } else {
+      const parent = findParentById(latestRoot, latestNode.id);
+      if (parent) setCurrentFolderId(parent.id);
+      openFile(latestNode.id);
+    }
+
+    launchWindow("file-manager");
+  };
+
+  const selectedPropertyItem = selectedPropertyItemId
+    ? findNodeById(fileSystem.root, selectedPropertyItemId)
+    : null;
+
+  const selectedPropertyParent = selectedPropertyItem
+    ? findParentById(fileSystem.root, selectedPropertyItem.id)
+    : null;
 
   const renderWindowContent = (app) => {
-    if (app.id === "terminal") {
-      return <TerminalWindow />;
-    }
+    switch (app.id) {
+      case "terminal":
+        return <TerminalWindow />;
 
-    if (app.id === "file-manager") {
-      return <FileExplorerWindow />;
-    }
+      case "file-manager":
+        return <FileExplorerWindow />;
 
-    if (app.id === "personalization") {
-      return <PersonalizationWindow />;
-    }
+      case "personalization":
+        return <PersonalizationWindow />;
 
-    if (app.id === "music-player") {
-      return <MusicPlayerWindow />;
-    }
+      case "music-player":
+        return <MusicPlayerWindow />;
 
-    return <PlaceholderAppContent app={app} />;
+      case "desktop-properties":
+        return <DesktopPropertiesWindow />;
+
+      case "item-properties":
+        return (
+          <ItemPropertiesWindow
+            item={selectedPropertyItem}
+            parentName={selectedPropertyParent?.name ?? "OxygenOS"}
+          />
+        );
+
+      default:
+        return <PlaceholderAppContent app={app} />;
+    }
   };
 
-  const primaryDesktopApps = desktopApps.filter(
-    (app) => app.id !== "recycle-bin"
-  );
-
-  const recycleBinApp = desktopApps.find(
-    (app) => app.id === "recycle-bin"
-  );
-
-  const systemWindowApps = [
-    myFilesApp,
-    personalizationApp,
-    musicPlayerApp,
-  ].filter(Boolean);
-
-  const closeDesktopContextMenu = () => {
-  setContextMenuPosition(null);
-};
-
-const handleDesktopContextMenu = (event) => {
-  event.preventDefault();
-  event.stopPropagation();
-
-  const menuWidth = 240;
-  const menuHeight = 360;
-  const viewportPadding = 12;
-
-  const x = Math.min(
-    event.clientX,
-    window.innerWidth - menuWidth - viewportPadding
-  );
-
-  const y = Math.min(
-    event.clientY,
-    window.innerHeight - menuHeight - viewportPadding
-  );
-
-  setSelectedAppId(null);
-  closeStartMenu();
-
-  setContextMenuPosition({
-    x: Math.max(viewportPadding, x),
-    y: Math.max(viewportPadding, y),
-  });
-};
-
-const openCreateDialog = (type) => {
-  closeDesktopContextMenu();
-  clearLastError();
-  setCreateDialogType(type);
-};
-
-const closeCreateDialog = () => {
-  clearLastError();
-  setCreateDialogType(null);
-};
-
-const createDesktopItem = (name) => {
-  const wasCreated =
-    createDialogType === "folder"
-      ? createFolder("my-files", name)
-      : createTextFile("my-files", name);
-
-  if (wasCreated) {
-    setCurrentFolderId("my-files");
-    openWindow("file-manager");
-    closeCreateDialog();
-  }
-
-  return wasCreated;
-};
-
-const openTerminalFromContextMenu = () => {
-  closeDesktopContextMenu();
-  openWindow("terminal");
-};
-
-const openPersonalizationFromContextMenu = () => {
-  closeDesktopContextMenu();
-  openWindow("personalization");
-};
+  const windowApps = [
+    ...new Map(
+      [
+        ...desktopApps.filter((app) => app.id !== "recycle-bin"),
+        getDesktopApp("file-manager"),
+        getDesktopApp("personalization"),
+        getDesktopApp("music-player"),
+        getDesktopApp("desktop-properties"),
+        getDesktopApp("item-properties"),
+      ]
+        .filter(Boolean)
+        .map((app) => [app.id, app])
+    ).values(),
+  ];
 
   return (
     <CrtShell>
       <main
-  className="oxygen-os relative min-h-screen overflow-visible pb-20"
-  onClick={handleDesktopClick}
-  onContextMenu={handleDesktopContextMenu}
->
-
+        className="oxygen-os relative min-h-screen overflow-visible pb-20"
+        data-desktop-refresh={desktopRefreshVersion}
+        onClick={handleDesktopClick}
+        onContextMenu={handleDesktopContextMenu}
+      >
         <section
-  aria-label="OxygenOS desktop applications"
-  className="relative z-20 grid w-max grid-cols-2 gap-x-3 gap-y-4 px-4 pt-16 sm:grid-cols-3 sm:gap-x-5 sm:px-7"
-  onClick={(event) => event.stopPropagation()}
-  onContextMenu={(event) => event.stopPropagation()}
->
-          {primaryDesktopApps.map((app) => (
+          aria-label="OxygenOS desktop applications"
+          className="relative z-20 flex max-h-[calc(100dvh-88px)] w-max flex-col gap-2 overflow-y-auto px-4 pt-5"
+          onClick={(event) => event.stopPropagation()}
+          onContextMenu={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+          }}
+        >
+          {desktopApps.map((app) => (
             <DesktopIcon
+              key={app.id}
               app={app}
               isSelected={selectedAppId === app.id}
-              key={app.id}
-              onClick={() => setSelectedAppId(app.id)}
+              onClick={() => {
+                setSelectedAppId(app.id);
+                closeDesktopContextMenu();
+              }}
               onDoubleClick={() => handleOpenApp(app.id)}
             />
           ))}
-
-          {recycleBinApp && (
-            <DesktopIcon
-              app={recycleBinApp}
-              isSelected={selectedAppId === recycleBinApp.id}
-              key={recycleBinApp.id}
-              onClick={() => setSelectedAppId(recycleBinApp.id)}
-              onDoubleClick={() => handleOpenApp(recycleBinApp.id)}
-            />
-          )}
         </section>
 
-        <aside className="pointer-events-none absolute bottom-24 right-[7%] z-10 hidden items-center gap-5 lg:flex">
-          <div className="max-w-56 rounded-2xl border border-white/58 bg-white/22 p-4 text-xs leading-5 text-white shadow-[inset_0_1px_rgba(255,255,255,0.72),0_0.7rem_1.2rem_rgba(0,71,112,0.18)] [text-shadow:0_1px_2px_rgba(0,67,103,0.84)] backdrop-blur-md">
-            <p className="mb-1 font-bold">Welcome to OxygenOS</p>
+        <section
+          aria-label="Visitor desktop shortcuts"
+          className="oxygen-shortcut-layer"
+        >
+          {shortcutItems.map((node, index) => (
+            <DraggableDesktopShortcut
+              key={node.id}
+              node={node}
+              index={index}
+              selected={selectedAppId === `shortcut-${node.id}`}
+              onSelect={() => {
+                setSelectedAppId(`shortcut-${node.id}`);
+                closeDesktopContextMenu();
+              }}
+              onOpen={() => openShortcut(node)}
+            />
+          ))}
+        </section>
 
+        <aside className="pointer-events-none absolute bottom-24 right-[7%] z-10 hidden lg:block">
+          <div className="oxygen-glass max-w-64 p-4 text-sm leading-6 text-[#064568]">
+            <p className="mb-1 font-bold">Welcome to OxygenOS</p>
             <p className="m-0">
               Explore a Creative And Interactive World of Me !
             </p>
           </div>
         </aside>
 
-        {primaryDesktopApps.map((app) => (
-          <DraggableWindow app={app} key={`desktop-window-${app.id}`}>
-            {renderWindowContent(app)}
-          </DraggableWindow>
-        ))}
-
-        {systemWindowApps.map((app) => (
-          <DraggableWindow app={app} key={`system-window-${app.id}`}>
+        {windowApps.map((app) => (
+          <DraggableWindow key={app.id} app={app}>
             {renderWindowContent(app)}
           </DraggableWindow>
         ))}
 
         <DesktopContextMenu
-  onClose={closeDesktopContextMenu}
-  onCreateFolder={() => openCreateDialog("folder")}
-  onCreateTextFile={() => openCreateDialog("file")}
-  onOpenPersonalization={openPersonalizationFromContextMenu}
-  onOpenTerminal={openTerminalFromContextMenu}
-  position={contextMenuPosition}
-/>
+          position={contextMenuPosition}
+          onRefresh={refreshDesktop}
+          onClose={closeDesktopContextMenu}
+          onCreateFolder={() => openCreateDialog("folder")}
+          onCreateTextFile={() => openCreateDialog("file")}
+          onOpenTerminal={() => launchWindow("terminal")}
+          onOpenPersonalization={() => launchWindow("personalization")}
+          onOpenDesktopProperties={() =>
+            launchWindow("desktop-properties")
+          }
+          onIncreaseFont={() => {
+            increaseFontScale();
+            closeDesktopContextMenu();
+          }}
+          onDecreaseFont={() => {
+            decreaseFontScale();
+            closeDesktopContextMenu();
+          }}
+        />
 
-{createDialogType && (
-  <CreateDesktopItemDialog
-    errorMessage={lastFileSystemError}
-    onCancel={closeCreateDialog}
-    onCreate={createDesktopItem}
-    type={createDialogType}
-  />
-)}
+        {createDialogType && (
+          <CreateDesktopItemDialog
+            type={createDialogType}
+            errorMessage={lastError}
+            onCreate={createDesktopItem}
+            onCancel={closeCreateDialog}
+          />
+        )}
 
         <Taskbar />
-
-        {Object.values(windows).some((windowState) => windowState.isOpen) && (
-          <div className="pointer-events-none fixed bottom-20 left-1/2 z-30 hidden -translate-x-1/2 rounded-full bg-white/20 px-3 py-1 text-[0.58rem] font-bold tracking-[0.1em] text-white [text-shadow:0_1px_2px_rgba(0,62,97,0.8)] xl:block">
-            OXYGENOS WINDOW MANAGER ACTIVE
-          </div>
-        )}
       </main>
     </CrtShell>
   );

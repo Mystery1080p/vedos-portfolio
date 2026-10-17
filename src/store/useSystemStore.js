@@ -11,17 +11,24 @@ import {
 const clampFontScale = (value) =>
   Math.min(FONT_SCALE_MAX, Math.max(FONT_SCALE_MIN, value));
 
+const initialPreferences = () => ({
+  wallpaperId: DEFAULT_WALLPAPER_ID,
+  customWallpaperUrl: null,
+  customWallpaperName: null,
+  fontScale: DEFAULT_FONT_SCALE,
+  soundEnabled: true,
+  reducedMotionOverride: false,
+  systemTimeOffsetMs: 0,
+  isStartMenuOpen: false,
+  selectedPropertyItemId: null,
+  desktopShortcutIds: [],
+  desktopShortcutPositions: {},
+});
+
 export const useSystemStore = create(
   persist(
     (set) => ({
-      wallpaperId: DEFAULT_WALLPAPER_ID,
-      customWallpaperUrl: null,
-      customWallpaperName: null,
-      fontScale: DEFAULT_FONT_SCALE,
-      soundEnabled: true,
-      reducedMotionOverride: false,
-      systemTimeOffsetMs: 0,
-      isStartMenuOpen: false,
+      ...initialPreferences(),
 
       setWallpaperId: (wallpaperId) => set({ wallpaperId }),
 
@@ -33,10 +40,14 @@ export const useSystemStore = create(
         }),
 
       clearCustomWallpaper: () =>
-        set({
+        set((state) => ({
           customWallpaperUrl: null,
           customWallpaperName: null,
-        }),
+          wallpaperId:
+            state.wallpaperId === "custom"
+              ? DEFAULT_WALLPAPER_ID
+              : state.wallpaperId,
+        })),
 
       increaseFontScale: () =>
         set((state) => ({
@@ -69,26 +80,74 @@ export const useSystemStore = create(
 
       closeStartMenu: () => set({ isStartMenuOpen: false }),
 
-      resetSystemPreferences: () =>
-        set({
-          wallpaperId: DEFAULT_WALLPAPER_ID,
-          customWallpaperUrl: null,
-          customWallpaperName: null,
-          fontScale: DEFAULT_FONT_SCALE,
-          soundEnabled: true,
-          reducedMotionOverride: false,
-          systemTimeOffsetMs: 0,
-          isStartMenuOpen: false,
+      setSelectedPropertyItemId: (selectedPropertyItemId) =>
+        set({ selectedPropertyItemId }),
+
+      addDesktopShortcut: (nodeId) =>
+        set((state) => {
+          if (!nodeId || state.desktopShortcutIds.includes(nodeId)) {
+            return state;
+          }
+
+          return {
+            desktopShortcutIds: [...state.desktopShortcutIds, nodeId],
+          };
         }),
+
+      removeDesktopShortcut: (nodeId) =>
+        set((state) => {
+          const positions = { ...state.desktopShortcutPositions };
+          delete positions[nodeId];
+
+          return {
+            desktopShortcutIds: state.desktopShortcutIds.filter(
+              (id) => id !== nodeId
+            ),
+            desktopShortcutPositions: positions,
+          };
+        }),
+
+      setDesktopShortcutPosition: (nodeId, position) =>
+        set((state) => {
+          if (
+            !nodeId ||
+            !position ||
+            !Number.isFinite(position.x) ||
+            !Number.isFinite(position.y)
+          ) {
+            return state;
+          }
+
+          return {
+            desktopShortcutPositions: {
+              ...state.desktopShortcutPositions,
+              [nodeId]: {
+                x: Math.max(0, Math.round(position.x)),
+                y: Math.max(0, Math.round(position.y)),
+              },
+            },
+          };
+        }),
+
+      resetDesktopShortcutPositions: () =>
+        set({ desktopShortcutPositions: {} }),
+
+      resetSystemPreferences: () => set(initialPreferences()),
     }),
     {
       name: "oxygenos-system-preferences",
+
       partialize: (state) => ({
-        wallpaperId: state.wallpaperId,
+        wallpaperId:
+          state.wallpaperId === "custom"
+            ? DEFAULT_WALLPAPER_ID
+            : state.wallpaperId,
         fontScale: state.fontScale,
         soundEnabled: state.soundEnabled,
         reducedMotionOverride: state.reducedMotionOverride,
         systemTimeOffsetMs: state.systemTimeOffsetMs,
+        desktopShortcutIds: state.desktopShortcutIds,
+        desktopShortcutPositions: state.desktopShortcutPositions,
       }),
     }
   )

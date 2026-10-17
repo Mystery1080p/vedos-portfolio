@@ -8,6 +8,8 @@ import {
   Recycle,
   TerminalSquare,
   UserRound,
+  Info,
+  MonitorCog,
 } from "lucide-react";
 
 export const desktopApps = [
@@ -66,7 +68,26 @@ export const desktopApps = [
 export const taskbarPinnedAppIds = ["about", "projects", "contact"];
 
 export const systemApps = [
-
+  {
+  id: "desktop-properties",
+  title: "Desktop Properties",
+  shortTitle: "Properties",
+  icon: MonitorCog,
+  description: "OxygenOS desktop information",
+  defaultPosition: { x: 240, y: 70 },
+  defaultSize: { width: 700, height: 520 },
+  accent: "aqua",
+},
+{
+  id: "item-properties",
+  title: "Item Properties",
+  shortTitle: "Item Info",
+  icon: Info,
+  description: "Local file or folder information",
+  defaultPosition: { x: 280, y: 90 },
+  defaultSize: { width: 620, height: 500 },
+  accent: "aqua",
+},
   {
   id: "music-player",
   title: "Oxygen Music",

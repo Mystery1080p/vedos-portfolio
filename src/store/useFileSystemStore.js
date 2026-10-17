@@ -6,6 +6,7 @@ import {
   ensureTextExtension,
   FILE_SYSTEM_STORAGE_KEY,
   findNodeById,
+  canCreateInFolder,
   findParentById,
   hasNameConflict,
 } from "../lib/fileSystem";
@@ -72,106 +73,135 @@ export const useFileSystemStore = create(
         }),
 
       createFolder: (parentId, name) => {
-        const trimmedName = name.trim();
+  const trimmedName = String(name ?? "").trim();
 
-        if (!trimmedName) {
-          set({ lastError: "Please enter a folder name." });
-          return false;
-        }
+  if (!trimmedName) {
+    set({ lastError: "Please enter a folder name." });
+    return false;
+  }
 
-        const fileSystem = structuredClone(get().fileSystem);
-        const parent = findNodeById(fileSystem.root, parentId);
+  if (/[\\/\u0000-\u001f]/.test(trimmedName)) {
+    set({
+      lastError:
+        "Folder names cannot contain slashes or control characters.",
+    });
+    return false;
+  }
 
-        if (!parent || parent.type !== "folder") {
-          set({ lastError: "That location is not a folder." });
-          return false;
-        }
+  const fileSystem = structuredClone(get().fileSystem);
+  const parent = findNodeById(fileSystem.root, parentId);
 
-        if (parent.id === "recycle-bin" || parent.isProtected && parent.id !== "my-files") {
-  set({
-    lastError:
-      "You can only create files and folders inside My Files or a user-created folder.",
+  if (!parent || parent.type !== "folder") {
+    set({
+      lastError: "The destination folder does not exist.",
+    });
+    return false;
+  }
+
+  if (!canCreateInFolder(fileSystem.root, parentId)) {
+    set({
+      lastError:
+        "This location is protected. Create folders inside My Files or one of your own workspace folders.",
+    });
+    return false;
+  }
+
+  if (hasNameConflict(parent, trimmedName)) {
+    set({
+      lastError: "A file or folder with that name already exists.",
+    });
+    return false;
+  }
+
+  const now = new Date().toISOString();
+
+  parent.children = parent.children ?? [];
+
+  parent.children.push({
+    id: createId(),
+    name: trimmedName,
+    type: "folder",
+    createdAt: now,
+    updatedAt: now,
+    isProtected: false,
+    children: [],
   });
-  return false;
-}
 
-        if (hasNameConflict(parent, trimmedName)) {
-          set({ lastError: "A file or folder with that name already exists." });
-          return false;
-        }
+  parent.updatedAt = now;
 
-        const now = new Date().toISOString();
-
-        parent.children.push({
-          id: createId(),
-          name: trimmedName,
-          type: "folder",
-          createdAt: now,
-          updatedAt: now,
-          isProtected: false,
-          children: [],
-        });
-
-        parent.updatedAt = now;
-
-        set({
-          fileSystem,
-          lastError: "",
-        });
-
-        return true;
-      },
-
-      createTextFile: (parentId, name) => {
-        const fileName = ensureTextExtension(name);
-
-        if (!fileName) {
-          set({ lastError: "Please enter a file name." });
-          return false;
-        }
-
-        const fileSystem = structuredClone(get().fileSystem);
-        const parent = findNodeById(fileSystem.root, parentId);
-
-        if (!parent || parent.type !== "folder") {
-          set({ lastError: "That location is not a folder." });
-          return false;
-        }
-
-        if (parent.id === "recycle-bin" || parent.isProtected) {
   set({
-    lastError:
-      "You can only create files and folders inside My Files or a user-created folder.",
+    fileSystem,
+    lastError: "",
   });
-  return false;
-}
 
-        if (hasNameConflict(parent, fileName)) {
-          set({ lastError: "A file or folder with that name already exists." });
-          return false;
-        }
+  return true;
+},
 
-        const now = new Date().toISOString();
+    createTextFile: (parentId, name) => {
+  const trimmedName = String(name ?? "").trim();
 
-        parent.children.push({
-          id: createId(),
-          name: fileName,
-          type: "file",
-          createdAt: now,
-          updatedAt: now,
-          isProtected: false,
-          content: "",
-        });
+  if (!trimmedName) {
+    set({ lastError: "Please enter a file name." });
+    return false;
+  }
 
-        parent.updatedAt = now;
+  if (/[\\/\u0000-\u001f]/.test(trimmedName)) {
+    set({
+      lastError:
+        "File names cannot contain slashes or control characters.",
+    });
+    return false;
+  }
 
-        set({
-          fileSystem,
-          lastError: "",
-        });
+  const fileName = ensureTextExtension(trimmedName);
+  const fileSystem = structuredClone(get().fileSystem);
+  const parent = findNodeById(fileSystem.root, parentId);
 
-        return true;
-      },
+  if (!parent || parent.type !== "folder") {
+    set({
+      lastError: "The destination folder does not exist.",
+    });
+    return false;
+  }
+
+  if (!canCreateInFolder(fileSystem.root, parentId)) {
+    set({
+      lastError:
+        "This location is protected. Create text files inside My Files or one of your own workspace folders.",
+    });
+    return false;
+  }
+
+  if (hasNameConflict(parent, fileName)) {
+    set({
+      lastError: "A file or folder with that name already exists.",
+    });
+    return false;
+  }
+
+  const now = new Date().toISOString();
+
+  parent.children = parent.children ?? [];
+
+  parent.children.push({
+    id: createId(),
+    name: fileName,
+    type: "file",
+    createdAt: now,
+    updatedAt: now,
+    isProtected: false,
+    content: "",
+  });
+
+  parent.updatedAt = now;
+
+  set({
+    fileSystem,
+    lastError: "",
+  });
+
+  return true;
+},
 
       saveFileContent: (fileId, content) => {
         const fileSystem = structuredClone(get().fileSystem);

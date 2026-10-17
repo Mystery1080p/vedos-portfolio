@@ -10,9 +10,11 @@ import {
 function DesktopContextMenu({
   position,
   onClose,
+  onRefresh,
   onCreateFolder,
   onCreateTextFile,
   onOpenTerminal,
+  onOpenDesktopProperties,
   onOpenPersonalization,
 }) {
   if (!position) {
@@ -35,10 +37,7 @@ function DesktopContextMenu({
 
       <button
         className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-bold text-[#075a84] transition hover:bg-white/62"
-        onClick={() => {
-          onClose();
-          window.location.reload();
-        }}
+        onClick={onRefresh}
         type="button"
       >
         <RefreshCcw size={16} strokeWidth={1.8} />
@@ -93,7 +92,7 @@ function DesktopContextMenu({
 
       <button
         className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-bold text-[#28779e] transition hover:bg-white/62"
-        onClick={onClose}
+        onClick={onOpenDesktopProperties}
         type="button"
       >
         <MonitorCog size={17} strokeWidth={1.7} />

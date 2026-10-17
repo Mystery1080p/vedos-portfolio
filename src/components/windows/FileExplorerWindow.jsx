@@ -4,25 +4,51 @@ import {
   FileText,
   FolderOpen,
   FolderPlus,
-  Pencil,
+  MoreHorizontal,
   Recycle,
   RefreshCcw,
-  RotateCcw,
   Save,
   Trash2,
   X,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import ItemActions from "../files/ItemActions";
 import {
+  canCreateInFolder,
   findNodeById,
   findParentById,
   formatFileDate,
+  getPathLabel,
+  isNodeInRecycleBin,
 } from "../../lib/fileSystem";
 import { useFileSystemStore } from "../../store/useFileSystemStore";
+import { useWindowStore } from "../../store/useWindowStore";
+
+const PORTFOLIO_APP_IDS = new Set([
+  "about",
+  "projects",
+  "terminal",
+  "contact",
+]);
+
+function ErrorNotice({ message }) {
+  if (!message) return null;
+
+  return (
+    <p
+      role="alert"
+      className="rounded-xl border border-red-200 bg-red-50/90 px-3 py-2 text-sm text-red-800"
+    >
+      {message}
+    </p>
+  );
+}
 
 function FileExplorerWindow() {
   const fileSystem = useFileSystemStore((state) => state.fileSystem);
-  const currentFolderId = useFileSystemStore((state) => state.currentFolderId);
+  const currentFolderId = useFileSystemStore(
+    (state) => state.currentFolderId
+  );
   const openFileId = useFileSystemStore((state) => state.openFileId);
   const lastError = useFileSystemStore((state) => state.lastError);
 
@@ -32,189 +58,185 @@ function FileExplorerWindow() {
   const openFile = useFileSystemStore((state) => state.openFile);
   const closeFile = useFileSystemStore((state) => state.closeFile);
   const createFolder = useFileSystemStore((state) => state.createFolder);
-  const createTextFile = useFileSystemStore((state) => state.createTextFile);
-  const saveFileContent = useFileSystemStore((state) => state.saveFileContent);
-  const renameNode = useFileSystemStore((state) => state.renameNode);
-  const moveToRecycleBin = useFileSystemStore(
-    (state) => state.moveToRecycleBin
+  const createTextFile = useFileSystemStore(
+    (state) => state.createTextFile
   );
-  const restoreFromRecycleBin = useFileSystemStore(
-    (state) => state.restoreFromRecycleBin
+  const saveFileContent = useFileSystemStore(
+    (state) => state.saveFileContent
   );
-  const permanentlyDelete = useFileSystemStore(
-    (state) => state.permanentlyDelete
+  const emptyRecycleBin = useFileSystemStore(
+    (state) => state.emptyRecycleBin
   );
-  const emptyRecycleBin = useFileSystemStore((state) => state.emptyRecycleBin);
-  const resetWorkspace = useFileSystemStore((state) => state.resetWorkspace);
-  const clearLastError = useFileSystemStore((state) => state.clearLastError);
+  const resetWorkspace = useFileSystemStore(
+    (state) => state.resetWorkspace
+  );
+
+  const openWindow = useWindowStore((state) => state.openWindow);
 
   const [newFolderName, setNewFolderName] = useState("");
   const [newFileName, setNewFileName] = useState("");
   const [draftContent, setDraftContent] = useState("");
-  const [renamingNodeId, setRenamingNodeId] = useState(null);
-  const [renameValue, setRenameValue] = useState("");
+  const [saveMessage, setSaveMessage] = useState("");
 
-  const currentFolder = findNodeById(fileSystem.root, currentFolderId);
+  const currentFolder = findNodeById(
+    fileSystem.root,
+    currentFolderId
+  );
+
   const openFileNode = openFileId
     ? findNodeById(fileSystem.root, openFileId)
     : null;
 
-  const isRecycleBin = currentFolder?.id === "recycle-bin";
-  const isProtectedFolder = Boolean(currentFolder?.isProtected);
-  
-const canCreateItems =
-  currentFolder?.type === "folder" &&
-  !isRecycleBin &&
-  (!isProtectedFolder || currentFolder?.id === "my-files");
+  const currentLocationInBin = isNodeInRecycleBin(
+    fileSystem.root,
+    currentFolderId
+  );
+
+  const isRecycleBin = currentFolderId === "recycle-bin";
+
+  const canCreateItems = canCreateInFolder(
+    fileSystem.root,
+    currentFolderId
+  );
 
   const parentFolder = currentFolder
     ? findParentById(fileSystem.root, currentFolder.id)
     : null;
 
-  const sortedChildren = useMemo(() => {
-    if (!currentFolder?.children) {
-      return [];
-    }
+  const canEditOpenFile = Boolean(
+    openFileNode?.type === "file" &&
+      !openFileNode.isProtected &&
+      !isNodeInRecycleBin(fileSystem.root, openFileNode.id)
+  );
 
-    return [...currentFolder.children].sort((firstItem, secondItem) => {
-      if (firstItem.type !== secondItem.type) {
-        return firstItem.type === "folder" ? -1 : 1;
+  const sortedChildren = useMemo(() => {
+    return [...(currentFolder?.children ?? [])].sort((a, b) => {
+      if (a.type !== b.type) {
+        return a.type === "folder" ? -1 : 1;
       }
 
-      return firstItem.name.localeCompare(secondItem.name);
+      return a.name.localeCompare(b.name);
     });
   }, [currentFolder]);
 
-  const handleCreateFolder = () => {
+  useEffect(() => {
+    const root = useFileSystemStore.getState().fileSystem.root;
+    const file = openFileId ? findNodeById(root, openFileId) : null;
+
+    setDraftContent(file?.content ?? "");
+    setSaveMessage("");
+  }, [openFileId]);
+
+  const handleOpenNode = (node) => {
+    if (isNodeInRecycleBin(fileSystem.root, node.id)) return;
+
+    if (PORTFOLIO_APP_IDS.has(node.id)) {
+      openWindow(node.id);
+      return;
+    }
+
+    if (node.type === "folder") {
+      setCurrentFolderId(node.id);
+    } else {
+      openFile(node.id);
+    }
+  };
+
+  const handleCreateFolder = (event) => {
+    event.preventDefault();
+    if (!canCreateItems) return;
+
     if (createFolder(currentFolderId, newFolderName)) {
       setNewFolderName("");
     }
   };
 
-  const handleCreateFile = () => {
+  const handleCreateFile = (event) => {
+    event.preventDefault();
+    if (!canCreateItems) return;
+
     if (createTextFile(currentFolderId, newFileName)) {
       setNewFileName("");
     }
   };
 
-  const handleOpenFile = (file) => {
-    openFile(file.id);
-    setDraftContent(file.content ?? "");
-  };
-
   const handleSaveFile = () => {
-    if (!openFileNode) {
-      return;
-    }
+    if (!canEditOpenFile) return;
 
-    saveFileContent(openFileNode.id, draftContent);
-  };
-
-  const handleStartRename = (node) => {
-    setRenamingNodeId(node.id);
-    setRenameValue(node.name);
-    clearLastError();
-  };
-
-  const handleRename = (nodeId) => {
-    if (renameNode(nodeId, renameValue)) {
-      setRenamingNodeId(null);
-      setRenameValue("");
+    if (saveFileContent(openFileNode.id, draftContent)) {
+      setSaveMessage("Saved locally.");
     }
   };
 
-  const handleDelete = (node) => {
-    if (node.isProtected) {
-      return;
+  const handleEmptyBin = () => {
+    if (
+      window.confirm(
+        "Permanently delete everything in Recycle Bin? This cannot be undone."
+      )
+    ) {
+      emptyRecycleBin();
     }
-
-    const allowed = window.confirm(
-      `Move "${node.name}" to the OxygenOS Recycle Bin?`
-    );
-
-    if (!allowed) {
-      return;
-    }
-
-    moveToRecycleBin(node.id);
-  };
-
-  const handleRestore = (node) => {
-    restoreFromRecycleBin(node.id);
-  };
-
-  const handlePermanentDelete = (node) => {
-    const allowed = window.confirm(
-      `Permanently delete "${node.name}"? This cannot be undone.`
-    );
-
-    if (!allowed) {
-      return;
-    }
-
-    permanentlyDelete(node.id);
-  };
-
-  const handleEmptyRecycleBin = () => {
-    if (!currentFolder?.children?.length) {
-      return;
-    }
-
-    const allowed = window.confirm(
-      "Permanently delete everything in the Recycle Bin? This cannot be undone."
-    );
-
-    if (!allowed) {
-      return;
-    }
-
-    emptyRecycleBin();
   };
 
   const handleResetWorkspace = () => {
-    const allowed = window.confirm(
-      "Reset My Files? This permanently removes all visitor-created files and folders, including items in the Recycle Bin."
-    );
-
-    if (!allowed) {
-      return;
+    if (
+      window.confirm(
+        "Reset My Files and Recycle Bin? All visitor-created workspace items will be removed. Music is not affected."
+      )
+    ) {
+      resetWorkspace();
     }
-
-    resetWorkspace();
   };
 
-  if (!currentFolder) {
+  if (!currentFolder || currentFolder.type !== "folder") {
     return (
-      <div className="oxygen-glass-deep p-4 text-sm text-[#a23545]">
-        File system unavailable. Refresh OxygenOS to recover your workspace.
-      </div>
+      <section className="oxygen-glass-deep p-5 text-[#075a84]">
+        <h2 className="text-lg font-bold">
+          This folder is no longer available
+        </h2>
+
+        <button
+          className="oxygen-button mt-3"
+          onClick={() => setCurrentFolderId("my-files")}
+          type="button"
+        >
+          Return to My Files
+        </button>
+      </section>
     );
   }
 
-  if (openFileNode) {
+  if (openFileNode?.type === "file") {
     return (
-      <div className="flex min-h-full flex-col gap-4 text-[#075a84]">
+      <div
+        className="flex min-h-full flex-col gap-4 text-[#075a84]"
+        onContextMenu={(event) => event.stopPropagation()}
+      >
         <header className="flex flex-wrap items-start justify-between gap-3">
-          <div>
+          <div className="min-w-0">
             <p className="oxygen-label mb-1">OxygenOS Notepad</p>
-            <h2 className="m-0 flex items-center gap-2 text-xl font-bold">
-              <FileText size={22} />
+
+            <h2 className="m-0 flex items-center gap-2 break-all text-xl font-bold">
+              <FileText className="shrink-0" size={22} />
               {openFileNode.name}
             </h2>
-            <p className="mt-2 text-xs text-[#28779e]">
-              Last modified: {formatFileDate(openFileNode.updatedAt)}
+
+            <p className="mt-2 text-sm text-[#175c7a]">
+              Modified: {formatFileDate(openFileNode.updatedAt)}
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            <button
-              className="oxygen-button flex items-center gap-2"
-              onClick={handleSaveFile}
-              type="button"
-            >
-              <Save size={15} />
-              Save
-            </button>
+          <div className="flex gap-2">
+            {canEditOpenFile && (
+              <button
+                className="oxygen-button flex items-center gap-2"
+                onClick={handleSaveFile}
+                type="button"
+              >
+                <Save size={15} />
+                Save
+              </button>
+            )}
 
             <button
               className="oxygen-button flex items-center gap-2"
@@ -227,22 +249,37 @@ const canCreateItems =
           </div>
         </header>
 
-        {lastError && (
-          <p className="rounded-xl border border-[#d95765]/40 bg-[#fff0f1]/80 px-3 py-2 text-xs font-bold text-[#ae3444]">
-            {lastError}
+        <ErrorNotice message={lastError} />
+
+        {!canEditOpenFile && (
+          <p className="rounded-xl bg-white/60 p-3 text-sm">
+            This document is read-only. Restore deleted items before editing.
           </p>
         )}
 
         <textarea
           aria-label={`Editing ${openFileNode.name}`}
-          className="oxygen-input min-h-72 flex-1 resize-none font-mono text-sm leading-6"
-          onChange={(event) => setDraftContent(event.target.value)}
-          spellCheck="false"
+          className="oxygen-input min-h-72 flex-1 resize-y font-mono text-base leading-7"
           value={draftContent}
+          readOnly={!canEditOpenFile}
+          spellCheck={false}
+          onChange={(event) => {
+            setDraftContent(event.target.value);
+            setSaveMessage("");
+          }}
+          onKeyDown={(event) => {
+            if (
+              (event.ctrlKey || event.metaKey) &&
+              event.key.toLowerCase() === "s"
+            ) {
+              event.preventDefault();
+              handleSaveFile();
+            }
+          }}
         />
 
-        <footer className="flex flex-wrap justify-between gap-2 text-[0.68rem] font-semibold text-[#28779e]">
-          <span>TEXT FILE — BROWSER LOCAL STORAGE</span>
+        <footer className="flex flex-wrap justify-between gap-2 text-sm">
+          <span role="status">{saveMessage || "Save before closing."}</span>
           <span>{draftContent.length} characters</span>
         </footer>
       </div>
@@ -250,284 +287,245 @@ const canCreateItems =
   }
 
   return (
-    <div className="flex min-h-full flex-col gap-4 text-[#075a84]">
+    <div
+      className="flex min-h-full flex-col gap-4 text-[#075a84]"
+      onContextMenu={(event) => event.stopPropagation()}
+    >
       <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <p className="oxygen-label mb-1">OxygenOS File Explorer</p>
+
           <h2 className="m-0 flex items-center gap-2 text-xl font-bold">
-            {isRecycleBin ? <Recycle size={23} /> : <FolderOpen size={23} />}
+            {isRecycleBin ? (
+              <Recycle size={23} />
+            ) : (
+              <FolderOpen size={23} />
+            )}
             {currentFolder.name}
           </h2>
-          <p className="mt-2 text-xs text-[#28779e]">
-            {isRecycleBin
-              ? "Deleted visitor files and folders are kept here until removed permanently."
-              : "Your personal browser-local workspace. Files are saved on this device only."}
+
+          <p className="mt-2 break-words text-sm text-[#175c7a]">
+            {getPathLabel(fileSystem.root, currentFolder.id)}
           </p>
         </div>
 
         <div className="flex flex-wrap gap-2">
-          {parentFolder && currentFolder.id !== "root" && (
+          <button
+            className="oxygen-button"
+            onClick={() => setCurrentFolderId("my-files")}
+            type="button"
+          >
+            My Files
+          </button>
+
+          {parentFolder && (
             <button
               className="oxygen-button flex items-center gap-2"
               onClick={() => setCurrentFolderId(parentFolder.id)}
               type="button"
             >
               <ChevronLeft size={15} />
-              Back
+              Up
             </button>
           )}
 
           {isRecycleBin ? (
             <button
               className="oxygen-button oxygen-button-danger flex items-center gap-2"
-              onClick={handleEmptyRecycleBin}
+              disabled={!sortedChildren.length}
+              onClick={handleEmptyBin}
               type="button"
             >
               <Trash2 size={15} />
               Empty Bin
             </button>
-          ) : (
+          ) : currentFolder.id === "my-files" ? (
             <button
               className="oxygen-button flex items-center gap-2"
               onClick={handleResetWorkspace}
               type="button"
             >
               <RefreshCcw size={15} />
-              Reset My Files
+              Reset workspace
             </button>
-          )}
+          ) : null}
         </div>
       </header>
 
-      {lastError && (
-        <p className="rounded-xl border border-[#d95765]/40 bg-[#fff0f1]/80 px-3 py-2 text-xs font-bold text-[#ae3444]">
-          {lastError}
-        </p>
-      )}
+      <ErrorNotice message={lastError} />
 
       {canCreateItems && (
         <section className="grid gap-3 sm:grid-cols-2">
-          <div className="oxygen-glass-deep p-3">
-            <p className="oxygen-label mb-2">New folder</p>
+          <form
+            className="oxygen-glass-deep p-3"
+            onSubmit={handleCreateFolder}
+          >
+            <label
+              className="oxygen-label mb-2 block"
+              htmlFor="oxygen-new-folder"
+            >
+              New folder
+            </label>
 
             <div className="flex gap-2">
               <input
-                className="oxygen-input min-w-0 flex-1 text-sm"
-                onChange={(event) => setNewFolderName(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") {
-                    handleCreateFolder();
-                  }
-                }}
+                id="oxygen-new-folder"
+                className="oxygen-input min-w-0 flex-1"
                 placeholder="Folder name"
                 value={newFolderName}
+                onChange={(event) =>
+                  setNewFolderName(event.target.value)
+                }
+                maxLength={120}
+                required
               />
 
               <button
                 aria-label="Create folder"
-                className="oxygen-button grid w-10 place-items-center p-0"
-                onClick={handleCreateFolder}
-                type="button"
+                className="oxygen-button"
+                type="submit"
               >
-                <FolderPlus size={17} />
+                <FolderPlus size={18} />
               </button>
             </div>
-          </div>
+          </form>
 
-          <div className="oxygen-glass-deep p-3">
-            <p className="oxygen-label mb-2">New text file</p>
+          <form
+            className="oxygen-glass-deep p-3"
+            onSubmit={handleCreateFile}
+          >
+            <label
+              className="oxygen-label mb-2 block"
+              htmlFor="oxygen-new-text-file"
+            >
+              New text file
+            </label>
 
             <div className="flex gap-2">
               <input
-                className="oxygen-input min-w-0 flex-1 text-sm"
-                onChange={(event) => setNewFileName(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") {
-                    handleCreateFile();
-                  }
-                }}
+                id="oxygen-new-text-file"
+                className="oxygen-input min-w-0 flex-1"
                 placeholder="notes.txt"
                 value={newFileName}
+                onChange={(event) =>
+                  setNewFileName(event.target.value)
+                }
+                maxLength={120}
+                required
               />
 
               <button
                 aria-label="Create text file"
-                className="oxygen-button grid w-10 place-items-center p-0"
-                onClick={handleCreateFile}
-                type="button"
+                className="oxygen-button"
+                type="submit"
               >
-                <FilePenLine size={17} />
+                <FilePenLine size={18} />
               </button>
             </div>
-          </div>
+          </form>
         </section>
       )}
 
-      {!canCreateItems && !isRecycleBin && (
-  <section className="rounded-xl border border-white/70 bg-white/30 p-3 text-xs font-semibold text-[#28779e]">
-    This is a protected OxygenOS portfolio folder. You can browse its contents,
-    but creating, renaming, and deleting items is disabled.
-  </section>
-)}
+      {!canCreateItems && (
+        <p className="rounded-xl border border-white/70 bg-white/55 p-3 text-sm leading-6">
+          {currentLocationInBin
+            ? "Right-click a deleted item to restore it or delete it permanently. Deleted items cannot be edited here."
+            : "This is a protected system location. Create new files and folders in My Files or your own workspace folders."}
+        </p>
+      )}
 
       <section className="oxygen-glass-deep min-h-64 flex-1 p-3">
-        {sortedChildren.length === 0 ? (
+        {!sortedChildren.length ? (
           <div className="grid min-h-52 place-items-center text-center">
             <div>
-              <Recycle
-                className="mx-auto mb-3 text-[#63bbd9]/70"
-                size={42}
-                strokeWidth={1.25}
-              />
-              <p className="m-0 text-sm font-bold text-[#28779e]">
-                {isRecycleBin ? "Recycle Bin is empty." : "This folder is empty."}
+              {isRecycleBin ? (
+                <Recycle className="mx-auto mb-3" size={42} />
+              ) : (
+                <FolderOpen className="mx-auto mb-3" size={42} />
+              )}
+
+              <p className="font-semibold">
+                {isRecycleBin
+                  ? "Recycle Bin is empty."
+                  : "This folder is empty."}
               </p>
             </div>
           </div>
         ) : (
-          <div className="grid gap-2 sm:grid-cols-2">
-            {sortedChildren.map((node) => {
-              const isFolder = node.type === "folder";
-
-              return (
-                <article
-                  className="flex items-center gap-3 rounded-xl border border-white/65 bg-white/26 p-3 shadow-[inset_0_1px_rgba(255,255,255,0.7)] transition hover:bg-white/44"
-                  key={node.id}
-                >
+          <div className="grid gap-3 sm:grid-cols-2">
+            {sortedChildren.map((node) => (
+              <ItemActions
+                key={node.id}
+                nodeId={node.id}
+                onOpen={() => handleOpenNode(node)}
+              >
+                <article className="flex h-full items-center gap-3 rounded-xl border border-white/75 bg-white/45 p-3">
                   <button
                     aria-label={`Open ${node.name}`}
-                    className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-white/75 bg-[linear-gradient(145deg,rgba(255,255,255,0.68),rgba(109,215,245,0.52))] text-[#0a78aa]"
-                    onClick={() => {
-                      if (isRecycleBin) {
-                        return;
-                      }
-
-                      if (isFolder) {
-                        setCurrentFolderId(node.id);
-                      } else {
-                        handleOpenFile(node);
-                      }
-                    }}
+                    className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-white/80 bg-sky-100/70 text-[#075a84]"
+                    onClick={() => handleOpenNode(node)}
+                    disabled={currentLocationInBin}
                     type="button"
                   >
-                    {isFolder ? (
+                    {node.type === "folder" ? (
                       <FolderOpen size={23} />
                     ) : (
-                      <FileText size={22} />
+                      <FileText size={23} />
                     )}
                   </button>
 
                   <div className="min-w-0 flex-1">
-                    {renamingNodeId === node.id ? (
-                      <input
-                        autoFocus
-                        className="oxygen-input py-1 text-sm"
-                        onChange={(event) => setRenameValue(event.target.value)}
-                        onKeyDown={(event) => {
-                          if (event.key === "Enter") {
-                            handleRename(node.id);
-                          }
+                    <button
+                      className="block max-w-full truncate text-left text-sm font-bold"
+                      onClick={() => handleOpenNode(node)}
+                      disabled={currentLocationInBin}
+                      type="button"
+                    >
+                      {node.name}
+                    </button>
 
-                          if (event.key === "Escape") {
-                            setRenamingNodeId(null);
-                            setRenameValue("");
-                          }
-                        }}
-                        value={renameValue}
-                      />
-                    ) : (
-                      <button
-                        className="block max-w-full truncate text-left text-sm font-bold text-[#075a84]"
-                        onClick={() => {
-                          if (isRecycleBin) {
-                            return;
-                          }
-
-                          if (isFolder) {
-                            setCurrentFolderId(node.id);
-                          } else {
-                            handleOpenFile(node);
-                          }
-                        }}
-                        type="button"
-                      >
-                        {node.name}
-                      </button>
-                    )}
-
-                    <p className="mt-1 text-[0.65rem] text-[#28779e]">
-                      {isFolder ? "Folder" : "Text file"} ·{" "}
-                      {isRecycleBin
-                        ? `Deleted ${formatFileDate(node.deletedAt)}`
-                        : `Updated ${formatFileDate(node.updatedAt)}`}
+                    <p className="mb-0 mt-1 text-xs leading-5 text-[#175c7a]">
+                      {node.type === "folder" ? "Folder" : "Text file"}
+                      {" · "}
+                      {formatFileDate(
+                        node.deletedAt ?? node.updatedAt
+                      )}
                     </p>
                   </div>
 
-                  <div className="flex shrink-0 gap-1">
-                    {isRecycleBin ? (
-                      <>
-                        <button
-                          aria-label={`Restore ${node.name}`}
-                          className="oxygen-icon-button"
-                          onClick={() => handleRestore(node)}
-                          title="Restore"
-                          type="button"
-                        >
-                          <RotateCcw size={13} />
-                        </button>
+                  <button
+                    aria-label={`Actions for ${node.name}`}
+                    title="Open item actions"
+                    className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-white/80 bg-white/60 text-[#075a84]"
+                    onClick={(event) => {
+                      event.stopPropagation();
 
-                        <button
-                          aria-label={`Permanently delete ${node.name}`}
-                          className="oxygen-icon-button"
-                          onClick={() => handlePermanentDelete(node)}
-                          title="Delete permanently"
-                          type="button"
-                        >
-                          <Trash2 size={13} />
-                        </button>
-                      </>
-                    ) : (
-                      <>
-                        {!node.isProtected && (
-                          <button
-                            aria-label={`Rename ${node.name}`}
-                            className="oxygen-icon-button"
-                            onClick={() => handleStartRename(node)}
-                            title="Rename"
-                            type="button"
-                          >
-                            <Pencil size={13} />
-                          </button>
-                        )}
+                      const rect =
+                        event.currentTarget.getBoundingClientRect();
 
-                        {!node.isProtected && (
-                          <button
-                            aria-label={`Delete ${node.name}`}
-                            className="oxygen-icon-button"
-                            onClick={() => handleDelete(node)}
-                            title="Move to Recycle Bin"
-                            type="button"
-                          >
-                            <Trash2 size={13} />
-                          </button>
-                        )}
-                      </>
-                    )}
-                  </div>
+                      event.currentTarget.dispatchEvent(
+                        new MouseEvent("contextmenu", {
+                          bubbles: true,
+                          cancelable: true,
+                          clientX: rect.left,
+                          clientY: rect.bottom,
+                        })
+                      );
+                    }}
+                    type="button"
+                  >
+                    <MoreHorizontal size={18} />
+                  </button>
                 </article>
-              );
-            })}
+              </ItemActions>
+            ))}
           </div>
         )}
       </section>
 
-      <footer className="flex flex-wrap justify-between gap-2 text-[0.66rem] font-semibold text-[#28779e]">
+      <footer className="flex flex-wrap justify-between gap-2 text-sm">
         <span>{sortedChildren.length} item(s)</span>
-        <span>
-          {isRecycleBin
-            ? "RECYCLE BIN — LOCAL ONLY"
-            : "MY FILES — LOCAL BROWSER STORAGE"}
-        </span>
+        <span>Saved in this browser workspace</span>
       </footer>
     </div>
   );
