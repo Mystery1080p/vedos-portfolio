@@ -13,6 +13,7 @@ import MusicPlayerWindow from "../components/windows/MusicPlayerWindow";
 import PersonalizationWindow from "../components/windows/PersonalizationWindow";
 import TerminalWindow from "../components/windows/TerminalWindow";
 import { desktopApps, getDesktopApp } from "../data/desktopApps";
+import AboutWindow from "../components/windows/AboutWindow";
 import {
   findNodeById,
   findParentById,
@@ -21,6 +22,10 @@ import {
 import { useFileSystemStore } from "../store/useFileSystemStore";
 import { useSystemStore } from "../store/useSystemStore";
 import { useWindowStore } from "../store/useWindowStore";
+import DesktopAssistant from "../components/desktop/DesktopAssistant";
+import "../styles/assistant.css";
+import FullscreenButton from "../components/desktop/FullscreenButton";
+import "../styles/fullscreen.css";
 
 function PlaceholderAppContent({ app }) {
   const Icon = app.icon;
@@ -116,6 +121,10 @@ function DesktopScreen() {
 
   const handleOpenApp = (appId) => {
     setSelectedAppId(appId);
+    
+    if (appId === "about") {
+      useSystemStore.getState().setAboutActiveTab("profile");
+    }
 
     if (appId === "recycle-bin") {
       setCurrentFolderId("recycle-bin");
@@ -253,6 +262,9 @@ function DesktopScreen() {
 
   const renderWindowContent = (app) => {
     switch (app.id) {
+      case "about":
+      return <AboutWindow />;
+
       case "terminal":
         return <TerminalWindow />;
 
@@ -284,7 +296,11 @@ function DesktopScreen() {
   const windowApps = [
     ...new Map(
       [
-        ...desktopApps.filter((app) => app.id !== "recycle-bin"),
+        ...desktopApps.filter(
+  (app) =>
+    app.id !== "recycle-bin" &&
+    app.id !== "contact"
+),
         getDesktopApp("file-manager"),
         getDesktopApp("personalization"),
         getDesktopApp("music-player"),
@@ -313,7 +329,9 @@ function DesktopScreen() {
             event.stopPropagation();
           }}
         >
-          {desktopApps.map((app) => (
+          {desktopApps
+            .filter((app) => app.id !== "contact")
+            .map((app) => (
             <DesktopIcon
               key={app.id}
               app={app}
@@ -346,14 +364,8 @@ function DesktopScreen() {
           ))}
         </section>
 
-        <aside className="pointer-events-none absolute bottom-24 right-[7%] z-10 hidden lg:block">
-          <div className="oxygen-glass max-w-64 p-4 text-sm leading-6 text-[#064568]">
-            <p className="mb-1 font-bold">Welcome to OxygenOS</p>
-            <p className="m-0">
-              Explore a Creative And Interactive World of Me !
-            </p>
-          </div>
-        </aside>
+        <FullscreenButton />
+        <DesktopAssistant />
 
         {windowApps.map((app) => (
           <DraggableWindow key={app.id} app={app}>

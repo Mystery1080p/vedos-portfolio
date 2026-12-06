@@ -21,6 +21,7 @@ const initialPreferences = () => ({
   systemTimeOffsetMs: 0,
   isStartMenuOpen: false,
   selectedPropertyItemId: null,
+  aboutActiveTab: "profile",
   desktopShortcutIds: [],
   desktopShortcutPositions: {},
 });
@@ -66,6 +67,9 @@ export const useSystemStore = create(
       resetFontScale: () => set({ fontScale: DEFAULT_FONT_SCALE }),
 
       setSoundEnabled: (soundEnabled) => set({ soundEnabled }),
+
+      setAboutActiveTab: (aboutActiveTab) =>
+  set({ aboutActiveTab }),
 
       setReducedMotionOverride: (reducedMotionOverride) =>
         set({ reducedMotionOverride }),

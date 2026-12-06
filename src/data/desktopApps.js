@@ -14,14 +14,14 @@ import {
 
 export const desktopApps = [
   {
-    id: "about",
-    title: "About Me",
-    shortTitle: "About",
-    icon: UserRound,
-    description: "Vedanth Mandpe profile and skills",
-    defaultPosition: { x: 28, y: 34 },
-    defaultSize: { width: 560, height: 460 },
-    accent: "cyan",
+  id: "about",
+  title: "About Me",
+  shortTitle: "About",
+  icon: UserRound,
+  description: "Vedanth J Mandpe — profile, education, and tools",
+  defaultPosition: { x: 140, y: 40 },
+  defaultSize: { width: 980, height: 650 },
+  accent: "aqua",
   },
   {
     id: "projects",

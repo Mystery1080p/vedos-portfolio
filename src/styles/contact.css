@@ -1,0 +1,338 @@
+.oxygen-contact {
+  min-height: 100%;
+  padding: clamp(1rem, 3vw, 2rem);
+  color: #123f59;
+  background:
+    radial-gradient(
+      circle at 90% 5%,
+      rgba(255, 255, 255, 0.95),
+      transparent 22rem
+    ),
+    radial-gradient(
+      circle at 10% 95%,
+      rgba(172, 233, 142, 0.35),
+      transparent 20rem
+    ),
+    linear-gradient(145deg, #f7ffff, #dff4fd 60%, #eaf8e5);
+  font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+}
+
+.oxygen-contact-heading {
+  max-width: 44rem;
+  margin-bottom: 1.5rem;
+}
+
+.oxygen-contact-eyebrow {
+  margin: 0 0 0.5rem;
+  color: #316780;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.oxygen-contact-heading h1 {
+  margin: 0;
+  color: #145475;
+  font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+  font-size: clamp(1.8rem, 4vw, 2.6rem);
+  font-weight: 400;
+  line-height: 1.2;
+  text-shadow: 0 1px white;
+}
+
+.oxygen-contact-intro {
+  margin: 1rem 0 0;
+  color: #254f65;
+  font-size: 1rem;
+  line-height: 1.8;
+}
+
+.oxygen-contact-card {
+  overflow: hidden;
+  border: 1px solid #ffffff;
+  border-radius: 1.2rem;
+  background: rgba(255, 255, 255, 0.78);
+  box-shadow:
+    inset 0 1px white,
+    0 12px 28px rgba(14, 99, 141, 0.16),
+    0 0 0 1px rgba(86, 172, 205, 0.35);
+}
+
+.oxygen-contact-card-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 1rem 1.2rem;
+  border-bottom: 1px solid #83bfd8;
+  background: linear-gradient(
+    180deg,
+    #efffff,
+    #b9eafa 48%,
+    #8ed2ed 49%,
+    #c3edf8
+  );
+}
+
+.oxygen-contact-mail-orb {
+  display: grid;
+  width: 3rem;
+  height: 3rem;
+  flex-shrink: 0;
+  place-items: center;
+  border: 1px solid white;
+  border-radius: 50%;
+  color: #0a6a98;
+  background:
+    radial-gradient(
+      circle at 32% 20%,
+      white,
+      #c8f6ff 30%,
+      #70cbe9 72%,
+      #2495c2
+    );
+  box-shadow:
+    inset 0 2px 3px white,
+    0 3px 7px rgba(0, 97, 145, 0.2);
+}
+
+.oxygen-contact-card-heading p {
+  margin: 0 0 0.2rem;
+  color: #315d72;
+  font-size: 0.75rem;
+}
+
+.oxygen-contact-card-heading h2 {
+  margin: 0;
+  color: #124767;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.oxygen-contact-card-body {
+  display: grid;
+  grid-template-columns: 12rem minmax(0, 1fr);
+  align-items: start;
+  gap: 1.5rem;
+  padding: 1.5rem;
+}
+
+.oxygen-contact-illustration {
+  display: flex;
+  min-width: 0;
+  min-height: 12rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8rem;
+  margin: 0;
+  padding: 1rem;
+  border: 1px solid #c9e6ef;
+  border-radius: 1rem;
+  color: #267ea6;
+  background: linear-gradient(#ffffff, #e7f7fc);
+}
+
+.oxygen-contact-illustration img {
+  display: block;
+  width: 100%;
+  height: 9rem;
+  object-fit: contain;
+}
+
+.oxygen-contact-illustration figcaption {
+  color: #365e71;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.oxygen-contact-details {
+  min-width: 0;
+}
+
+.oxygen-contact-field-label {
+  margin: 0 0 0.4rem;
+  color: #426b7d;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.oxygen-contact-email {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 0.4rem;
+  color: #075c96;
+  font-size: clamp(1rem, 2.5vw, 1.25rem);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+.oxygen-contact-email svg {
+  flex-shrink: 0;
+}
+
+.oxygen-contact-email:hover {
+  text-decoration: underline;
+}
+
+.oxygen-contact-description {
+  margin: 0.85rem 0 1.2rem;
+  color: #31596d;
+  font-size: 0.95rem;
+  line-height: 1.7;
+}
+
+.oxygen-contact-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.oxygen-contact-button {
+  display: inline-flex;
+  min-height: 2.65rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid #12668f;
+  border-radius: 0.6rem;
+  color: #ffffff;
+  background: linear-gradient(
+    #6ac8ea,
+    #2399c9 48%,
+    #087cae 49%,
+    #076a96
+  );
+  box-shadow:
+    inset 0 1px rgba(255, 255, 255, 0.8),
+    0 3px 6px rgba(0, 85, 130, 0.15);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  text-shadow: 0 1px #15577a;
+  transition: transform 160ms ease, filter 160ms ease;
+}
+
+.oxygen-contact-button.is-secondary {
+  border-color: #9fc8d8;
+  color: #144e6a;
+  background: linear-gradient(#ffffff, #e7f7fd 48%, #cce9f5 49%, #e4f5fb);
+  text-shadow: 0 1px white;
+}
+
+.oxygen-contact-button:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.04);
+}
+
+.oxygen-contact-utilities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.9rem;
+  margin-top: 1rem;
+}
+
+.oxygen-contact-utilities button,
+.oxygen-contact-utilities a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0;
+  border: 0;
+  color: #075c96;
+  background: none;
+  font-size: 0.85rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.oxygen-contact-copy-status {
+  min-height: 1.4em;
+  margin: 0.5rem 0 0;
+  color: #245f38;
+  font-size: 0.8rem;
+}
+
+.oxygen-contact-provider-note {
+  margin: 0.7rem 0 0;
+  color: #496a7a;
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+
+.oxygen-contact-github {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1.25rem;
+  padding: 1rem 1.2rem;
+  border: 1px solid #ffffff;
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.65);
+  box-shadow: 0 0 0 1px #c1dfe9;
+}
+
+.oxygen-contact-github-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.oxygen-contact-github h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.oxygen-contact-github p {
+  margin: 0.3rem 0 0;
+  color: #426477;
+  font-size: 0.85rem;
+  line-height: 1.6;
+}
+
+.oxygen-contact-coming-soon {
+  padding: 0.4rem 0.7rem;
+  border: 1px solid #bad5df;
+  border-radius: 999px;
+  color: #446275;
+  background: #f4fbfe;
+  font-size: 0.8rem;
+}
+
+.oxygen-contact-footer {
+  padding-top: 1.5rem;
+  color: #476a79;
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+@media (max-width: 650px) {
+  .oxygen-contact-card-body {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 1rem;
+  }
+
+  .oxygen-contact-illustration {
+    min-height: 0;
+  }
+
+  .oxygen-contact-illustration img {
+    height: 7rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oxygen-contact-button {
+    transition: none;
+  }
+
+  .oxygen-contact-button:hover {
+    transform: none;
+  }
+}

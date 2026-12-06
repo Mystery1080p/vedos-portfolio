@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { allDesktopApps } from "../data/desktopApps";
+import { useSystemStore } from "./useSystemStore";
 
 const createInitialWindows = () =>
   allDesktopApps.reduce((windows, app, index) => {
@@ -23,6 +24,10 @@ export const useWindowStore = create((set, get) => ({
   windows: createInitialWindows(),
 
   openWindow: (windowId) => {
+    if (windowId === "contact") {
+  useSystemStore.getState().setAboutActiveTab("contact");
+  windowId = "about";
+}
     const { windows } = get();
     const targetWindow = windows[windowId];
 

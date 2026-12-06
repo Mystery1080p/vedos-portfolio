@@ -1,0 +1,390 @@
+.oxygen-wiki {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #a7b9c7;
+  color: #202122;
+  background: #f8f9fa;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 0.95rem;
+  line-height: 1.65;
+  text-shadow: none;
+}
+
+.oxygen-wiki-toolbar {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 2.6rem;
+  padding: 0.6rem 1rem 0;
+  border-bottom: 1px solid #a7d7f9;
+  background: linear-gradient(#ffffff, #e9f2f8);
+}
+
+.oxygen-wiki-tabs {
+  display: flex;
+  align-items: end;
+  gap: 0.3rem;
+}
+
+.oxygen-wiki-tab {
+  display: block;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid #a7d7f9;
+  border-bottom: 0;
+  color: #315b7b;
+  background: linear-gradient(#ffffff, #dcecf8);
+  font-size: 0.78rem;
+}
+
+.oxygen-wiki-tab.is-active {
+  position: relative;
+  bottom: -1px;
+  padding-bottom: calc(0.35rem + 1px);
+  color: #202122;
+  background: #ffffff;
+}
+
+.oxygen-wiki-toolbar-note {
+  padding-bottom: 0.45rem;
+  color: #54595d;
+  font-size: 0.75rem;
+}
+
+.oxygen-wiki-article {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  padding: 1.3rem 1.5rem 1.8rem;
+  background: #ffffff;
+  scrollbar-gutter: stable;
+}
+
+.oxygen-wiki-kicker {
+  margin: 0 0 0.35rem;
+  color: #54595d;
+  font-size: 0.75rem;
+}
+
+.oxygen-wiki-page-heading h1 {
+  margin: 0;
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid #a2a9b1;
+  color: #111111;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.75rem, 4vw, 2.25rem);
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+.oxygen-wiki-subtitle {
+  margin: 0.5rem 0 1.4rem;
+  color: #54595d;
+  font-size: 0.8rem;
+}
+
+.oxygen-wiki-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 15rem;
+  align-items: start;
+  gap: 1.4rem;
+}
+
+.oxygen-wiki-main {
+  min-width: 0;
+}
+
+.oxygen-wiki-contents {
+  display: inline-block;
+  max-width: 100%;
+  margin-bottom: 0.8rem;
+  padding: 0.65rem 1rem;
+  border: 1px solid #a2a9b1;
+  background: #f8f9fa;
+  font-size: 0.85rem;
+}
+
+.oxygen-wiki-contents-heading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.oxygen-wiki-contents-heading h2 {
+  margin: 0;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.oxygen-wiki-contents ol {
+  margin: 0.45rem 0 0;
+  padding-left: 1.3rem;
+}
+
+.oxygen-wiki-contents li {
+  padding: 0.1rem 0;
+}
+
+.oxygen-wiki-link {
+  display: inline;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: #0645ad;
+  background: none;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.oxygen-wiki-link:hover {
+  text-decoration: underline;
+}
+
+.oxygen-wiki-link:focus-visible {
+  outline: 2px solid #0645ad;
+  outline-offset: 3px;
+}
+
+.oxygen-wiki-section {
+  margin-top: 1.3rem;
+}
+
+.oxygen-wiki-section > h2 {
+  margin: 0 0 0.65rem;
+  padding-bottom: 0.2rem;
+  border-bottom: 1px solid #a2a9b1;
+  color: #202122;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.45rem;
+  font-weight: 400;
+  line-height: 1.35;
+}
+
+.oxygen-wiki-section > h2:focus {
+  outline: 2px solid #a7d7f9;
+  outline-offset: 4px;
+}
+
+.oxygen-wiki-section p {
+  margin: 0.65rem 0;
+}
+
+.oxygen-wiki-section-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 8rem;
+  align-items: start;
+  gap: 1rem;
+}
+
+.oxygen-wiki-figure {
+  margin: 0;
+  padding: 0.35rem;
+  border: 1px solid #c8ccd1;
+  background: #f8f9fa;
+}
+
+.oxygen-wiki-gif-frame {
+  display: grid;
+  min-height: 6rem;
+  place-items: center;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.oxygen-wiki-gif-frame img {
+  display: block;
+  width: 100%;
+  height: 8rem;
+  object-fit: contain;
+}
+
+.oxygen-wiki-figure figcaption {
+  margin-top: 0.35rem;
+  color: #54595d;
+  font-size: 0.72rem;
+  line-height: 1.45;
+}
+
+.oxygen-wiki-image-fallback {
+  padding: 0.75rem;
+  color: #54595d;
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+.oxygen-wiki-infobox {
+  min-width: 0;
+  padding: 0.4rem;
+  border: 1px solid #a2a9b1;
+  background: #f8f9fa;
+  font-size: 0.8rem;
+}
+
+.oxygen-wiki-infobox > h2 {
+  margin: 0 0 0.4rem;
+  padding: 0.4rem;
+  color: #142d45;
+  background: #d9e8f5;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.2rem;
+  text-align: center;
+}
+
+.oxygen-wiki-profile-figure {
+  border: 0;
+}
+
+.oxygen-wiki-profile-figure img {
+  height: 10rem;
+}
+
+.oxygen-wiki-role {
+  margin: 0.5rem 0;
+  padding: 0 0.4rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.oxygen-wiki-infobox > h3 {
+  margin: 0.6rem 0;
+  padding: 0.25rem;
+  color: #142d45;
+  background: #d9e8f5;
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+.oxygen-wiki-facts {
+  margin: 0;
+}
+
+.oxygen-wiki-facts > div {
+  display: grid;
+  grid-template-columns: 5.3rem minmax(0, 1fr);
+  gap: 0.6rem;
+  padding: 0.45rem 0.4rem;
+}
+
+.oxygen-wiki-facts dt {
+  font-weight: 700;
+}
+
+.oxygen-wiki-facts dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.oxygen-wiki-tools {
+  margin: 0;
+}
+
+.oxygen-wiki-tools > div {
+  margin-bottom: 0.8rem;
+}
+
+.oxygen-wiki-tools dt {
+  font-size: 0.87rem;
+  font-weight: 700;
+}
+
+.oxygen-wiki-tools dd {
+  margin: 0.15rem 0 0;
+  color: #353a40;
+  font-size: 0.87rem;
+}
+
+.oxygen-wiki-thanks {
+  padding: 0.65rem 1rem;
+  border-left: 3px solid #a7d7f9;
+  background: #f6f9fc;
+}
+
+.oxygen-wiki-signature {
+  color: #54595d;
+  font-size: 0.85rem;
+  font-style: italic;
+}
+
+.oxygen-wiki-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.7rem;
+  margin-top: 2rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid #c8ccd1;
+  color: #54595d;
+  font-size: 0.75rem;
+}
+
+.oxygen-wiki-footer p {
+  margin: 0;
+}
+
+@media (max-width: 700px) {
+  .oxygen-wiki-article {
+    padding: 1rem;
+  }
+
+  .oxygen-wiki-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .oxygen-wiki-infobox {
+    grid-row: 1;
+    width: 100%;
+    max-width: 25rem;
+    margin-inline: auto;
+  }
+
+  .oxygen-wiki-toolbar-note {
+    display: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .oxygen-wiki-section-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .oxygen-wiki-section-figure {
+    width: min(100%, 12rem);
+  }
+}
+
+.oxygen-wiki-tabs button.oxygen-wiki-tab {
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.oxygen-wiki-tabs button.oxygen-wiki-tab:hover {
+  color: #0645ad;
+  background: #ffffff;
+}
+
+.oxygen-wiki-tabs button.oxygen-wiki-tab:focus-visible {
+  outline: 2px solid #075c96;
+  outline-offset: -3px;
+}
+
+.oxygen-wiki-contact-panel {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+
+.oxygen-wiki-article[hidden],
+.oxygen-wiki-contact-panel[hidden] {
+  display: none;
+}

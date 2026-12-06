@@ -5,7 +5,7 @@ export const defaultTracks = [
     artist: "Kunal Ganjawala",
     album: "OxygenOS Collection",
     src: "/music/track-1.mp3",
-    background: "/music-backgrounds/track-1.png",
+    background: "/music-backgrounds/track-1.jpg",
   },
   {
     id: "track-02",
@@ -25,8 +25,8 @@ export const defaultTracks = [
   },
   {
     id: "track-04",
-    title: "Nas Ne Dogoniat",
-    artist: "t.A.T.u.",
+    title: "Метелица",
+    artist: "Валерия",
     album: "OxygenOS Collection",
     src: "/music/track-4.mp3",
     background: "/music-backgrounds/track-4.png",
